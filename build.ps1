@@ -17,7 +17,7 @@ $root = $PSScriptRoot
 $project = Join-Path $root 'src\BveEx.RearDrawDistance.csproj'
 $dist = Join-Path $root 'dist'
 $release = Join-Path $root 'release'
-$version = '1.0.0'
+$version = '1.1.0'
 $dllName = 'BveEx.RearDrawDistance.dll'
 $iniName = 'BveEx.RearDrawDistance.ini'
 

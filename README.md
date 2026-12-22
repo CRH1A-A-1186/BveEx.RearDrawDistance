@@ -46,7 +46,17 @@ BveEX extension that extends the distance to load and draw scenery (structures) 
 4. 启动 BVE 并载入任意场景。BveEX 会自动发现该扩展，无需修改场景或车辆。
 5. 生效时同目录日志 `BveEx.RearDrawDistance.log` 会出现 `Applied BackDrawDistance: ...`。
 
-发布包可从 [Releases](https://github.com/CRH1A-A-1186/BveEx.RearDrawDistance/releases) 下载，或使用仓库内的 [release/BveEx.RearDrawDistance-v1.0.0.zip](release/BveEx.RearDrawDistance-v1.0.0.zip)。
+发布包可从 [Releases](https://github.com/CRH1A-A-1186/BveEx.RearDrawDistance/releases) 下载，或使用仓库内的 [release/BveEx.RearDrawDistance-v1.1.0.zip](release/BveEx.RearDrawDistance-v1.1.0.zip)。
+
+### 在 BVE 内调整
+
+不需要手动改 INI：在 BVE 中打开右键菜单，选择 **“后方景物距离设置...”**，即可在窗口里调整：
+
+- 启用/停用本扩展。
+- 选择 **跟随前方绘制距离（推荐）**，或选择 **固定距离** 并输入 25–100000 m。
+- 点击 **确定** 后立即生效，并自动保存到 `BveEx.RearDrawDistance.ini`，下次启动继续使用。
+
+窗口和菜单文字跟随 BVE 的 Language 设置（简体中文 / 日本語 / English；其他语言使用英文）。如果右键菜单里没有看到这一项，请确认 BveEX 的 `BveEx.CoreExtensions` 扩展处于启用状态；此时仍可编辑 INI 作为后备方式。
 
 ### 配置
 
@@ -87,7 +97,7 @@ Diagnostic=false
 ### 兼容性与注意事项
 
 - **BVE6**：已实测（见上）。
-- **BVE5**：v1.0.0 未实测。BVE5 是 32 位进程，需要 BveEX 的 BVE5 支持，并要求同一个 `Extensions` 目录中的扩展均能用于 32 位环境；仅 x64 的扩展可能导致 BVE5 在加载阶段失败。本插件为 AnyCPU、只使用 BveTypes 5.8/6.0 共有的 API，但请在干净的 BVE5 + BveEX 环境中自行验证。
+- **BVE5**：v1.1.0 未实测。BVE5 是 32 位进程，需要 BveEX 的 BVE5 支持，并要求同一个 `Extensions` 目录中的扩展均能用于 32 位环境；仅 x64 的扩展可能导致 BVE5 在加载阶段失败。本插件为 AnyCPU、只使用 BveTypes 5.8/6.0 共有的 API，但请在干净的 BVE5 + BveEX 环境中自行验证。
 - 插件是全局扩展，启用后对所有场景生效；不需要为每条线路单独配置。
 - 更长的后方距离会增加加载块数、内存占用和帧时间，请按机器性能选择 `Distance`。
 - 仅适用于安装了 BveEX 的 BVE5/6；不影响 openBVE，也不支持没有 BveEX 的 BVE。
@@ -139,7 +149,17 @@ BVE の列車後方にある景物（ストラクチャー）を読み込み・�
 4. BVE を起動し、任意のシナリオを読み込みます。BveEX が拡張機能を自動的に認識するため、シナリオや車両の変更は不要です。
 5. 有効になると、同じフォルダの `BveEx.RearDrawDistance.log` に `Applied BackDrawDistance: ...` が記録されます。
 
-配布パッケージは [Releases](https://github.com/CRH1A-A-1186/BveEx.RearDrawDistance/releases)、またはリポジトリ内の [release/BveEx.RearDrawDistance-v1.0.0.zip](release/BveEx.RearDrawDistance-v1.0.0.zip) から入手できます。
+配布パッケージは [Releases](https://github.com/CRH1A-A-1186/BveEx.RearDrawDistance/releases)、またはリポジトリ内の [release/BveEx.RearDrawDistance-v1.1.0.zip](release/BveEx.RearDrawDistance-v1.1.0.zip) から入手できます。
+
+### BVE 内での調整
+
+INI を手で編集する必要はありません。BVE の右クリックメニューから **「後方景物距離の設定...」** を選ぶと、ウィンドウ内で次の設定を変更できます。
+
+- この拡張機能の有効 / 無効。
+- **前方の描画距離に追従（推奨）**、または **固定距離**（25～100000 m）を選択。
+- **OK** を押すとすぐに反映され、`BveEx.RearDrawDistance.ini` に自動保存されます。次回起動時も引き継がれます。
+
+メニューとウィンドウの言語は BVE の Language 設定に従います（简体中文 / 日本語 / English、その他は英語）。右クリックメニューに項目が見つからない場合は、BveEX の `BveEx.CoreExtensions` 拡張が有効か確認してください。その場合でも INI 編集は引き続き使えます。
 
 ### 設定
 
@@ -180,7 +200,7 @@ BVE の「BveEX バージョン情報・プラグイン一覧」からも一時�
 ### 互換性と注意事項
 
 - **BVE6**：検証済み（上記）。
-- **BVE5**：v1.0.0 では未検証です。BVE5 は 32 ビットプロセスであり、BveEX の BVE5 対応と、同じ `Extensions` フォルダ内の拡張機能が 32 ビット環境で動くことが必要です。x64 専用の拡張機能が混在すると、BVE5 が拡張機能を読み込む前に失敗することがあります。本プラグインは AnyCPU で、BveTypes 5.8/6.0 に共通する API のみを使っていますが、クリーンな BVE5 + BveEX 環境で確認してください。
+- **BVE5**：v1.1.0 では未検証です。BVE5 は 32 ビットプロセスであり、BveEX の BVE5 対応と、同じ `Extensions` フォルダ内の拡張機能が 32 ビット環境で動くことが必要です。x64 専用の拡張機能が混在すると、BVE5 が拡張機能を読み込む前に失敗することがあります。本プラグインは AnyCPU で、BveTypes 5.8/6.0 に共通する API のみを使っていますが、クリーンな BVE5 + BveEX 環境で確認してください。
 - プラグインは拡張機能（Extension）であり、有効な間はすべてのシナリオに適用されます。路線ごとの設定は不要です。
 - 後方距離を伸ばすと読み込みブロック数・メモリ・フレーム時間が増えるため、マシン性能に合わせて `Distance` を選んでください。
 - BveEX を導入した BVE5/6 向けです。openBVE には影響せず、BveEX のない BVE では動作しません。
@@ -232,7 +252,17 @@ See [docs/RESEARCH.md](docs/RESEARCH.md) for the detailed source and API researc
 4. Start BVE and load any scenario. BveEX discovers the extension automatically; no scenario or vehicle changes are required.
 5. When active, `Applied BackDrawDistance: ...` appears in `BveEx.RearDrawDistance.log` in the same folder.
 
-Release packages are available under [Releases](https://github.com/CRH1A-A-1186/BveEx.RearDrawDistance/releases) or as [release/BveEx.RearDrawDistance-v1.0.0.zip](release/BveEx.RearDrawDistance-v1.0.0.zip) in this repository.
+Release packages are available under [Releases](https://github.com/CRH1A-A-1186/BveEx.RearDrawDistance/releases) or as [release/BveEx.RearDrawDistance-v1.1.0.zip](release/BveEx.RearDrawDistance-v1.1.0.zip) in this repository.
+
+### Adjusting inside BVE
+
+You do not need to edit the INI by hand. Open BVE's right-click menu and choose **“Rear Scenery Distance Settings...”** to adjust the extension from a window:
+
+- Enable or disable this extension.
+- Choose **Follow the forward draw distance (recommended)**, or **Fixed distance** with a value from 25 to 100000 m.
+- Click **OK** to apply immediately. The values are saved to `BveEx.RearDrawDistance.ini` automatically and restored on the next launch.
+
+The menu and window follow BVE's Language setting (简体中文 / 日本語 / English; other languages fall back to English). If the item does not appear, make sure BveEX's `BveEx.CoreExtensions` extension is enabled; editing the INI still works as a fallback.
 
 ### Configuration
 
@@ -273,7 +303,7 @@ Requirements: a .NET SDK able to build `net48`, BVE6, and BveEX 2.x (for `BveEx.
 ### Compatibility and notes
 
 - **BVE6**: verified (see above).
-- **BVE5**: not verified for v1.0.0. BVE5 is a 32-bit process and requires BveEX's BVE5 support as well as extensions in the same `Extensions` folder that work in a 32-bit environment; x64-only extensions can make BVE5 fail during startup. This plugin is AnyCPU and uses only APIs common to BveTypes 5.8/6.0, but please validate it in a clean BVE5 + BveEX setup.
+- **BVE5**: not verified for v1.1.0. BVE5 is a 32-bit process and requires BveEX's BVE5 support as well as extensions in the same `Extensions` folder that work in a 32-bit environment; x64-only extensions can make BVE5 fail during startup. This plugin is AnyCPU and uses only APIs common to BveTypes 5.8/6.0, but please validate it in a clean BVE5 + BveEX setup.
 - The plugin is a global extension and applies to every scenario while enabled; no per-route configuration is needed.
 - Extending the rear range increases loaded blocks, memory use and frame time; choose `Distance` according to your machine.
 - For BVE5/6 with BveEX. It does not affect openBVE and does not work on BVE without BveEX.

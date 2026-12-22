@@ -14,19 +14,19 @@ namespace BveEx.RearDrawDistance
     {
         internal const int MaxDistance = 100000;
 
-        public bool Enabled { get; private set; } = true;
+        public bool Enabled { get; set; } = true;
 
         /// <summary>
         /// 0 means "follow the current front draw distance".
         /// A positive value means a fixed rear draw distance in metres.
         /// </summary>
-        public int Distance { get; private set; } = 0;
+        public int Distance { get; set; } = 0;
 
         /// <summary>
         /// When enabled, the extension writes the current block range and draw distances
         /// to its log whenever they change. Useful for verifying the effect.
         /// </summary>
-        public bool Diagnostic { get; private set; } = false;
+        public bool Diagnostic { get; set; } = false;
 
         public List<string> Warnings { get; } = new List<string>();
 
@@ -129,6 +129,78 @@ namespace BveEx.RearDrawDistance
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Writes Enabled/Distance/Diagnostic back to the INI, keeping comments and unknown keys.
+        /// Missing keys are appended. Existing inline comments on these three lines are replaced
+        /// together with the value.
+        /// </summary>
+        public void Save(string path)
+        {
+            List<string> lines = new List<string>();
+            if (File.Exists(path))
+            {
+                lines.AddRange(File.ReadAllLines(path, Encoding.UTF8));
+            }
+
+            bool enabledWritten = false;
+            bool distanceWritten = false;
+            bool diagnosticWritten = false;
+
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string line = i == 0 ? lines[i].TrimStart('\uFEFF') : lines[i];
+                string trimmed = line.Trim();
+                if (trimmed.Length == 0 || trimmed.StartsWith(";", StringComparison.Ordinal) || trimmed.StartsWith("#", StringComparison.Ordinal)
+                    || (trimmed.StartsWith("[", StringComparison.Ordinal) && trimmed.EndsWith("]", StringComparison.Ordinal)))
+                {
+                    lines[i] = line;
+                    continue;
+                }
+
+                int equals = trimmed.IndexOf('=');
+                if (equals <= 0)
+                {
+                    lines[i] = line;
+                    continue;
+                }
+
+                string key = trimmed.Substring(0, equals).Trim().ToLowerInvariant();
+                switch (key)
+                {
+                    case "enabled":
+                        lines[i] = "Enabled=" + (Enabled ? "true" : "false");
+                        enabledWritten = true;
+                        break;
+
+                    case "distance":
+                        lines[i] = "Distance=" + Distance.ToString(CultureInfo.InvariantCulture);
+                        distanceWritten = true;
+                        break;
+
+                    case "diagnostic":
+                        lines[i] = "Diagnostic=" + (Diagnostic ? "true" : "false");
+                        diagnosticWritten = true;
+                        break;
+
+                    default:
+                        lines[i] = line;
+                        break;
+                }
+            }
+
+            if (!enabledWritten) lines.Add("Enabled=" + (Enabled ? "true" : "false"));
+            if (!distanceWritten) lines.Add("Distance=" + Distance.ToString(CultureInfo.InvariantCulture));
+            if (!diagnosticWritten) lines.Add("Diagnostic=" + (Diagnostic ? "true" : "false"));
+
+            string directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllLines(path, lines.ToArray(), new UTF8Encoding(false));
         }
 
         private static bool TryParseBool(string value, out bool result)

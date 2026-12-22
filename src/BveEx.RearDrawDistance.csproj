@@ -41,6 +41,11 @@
       <HintPath>$(BveExDir)\BveTypes.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- Provides IContextMenuHacker (in-game right-click menu integration). -->
+    <Reference Include="BveEx.CoreExtensions">
+      <HintPath>$(BveExDir)\Extensions\BveEx.CoreExtensions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <!-- Provides Mackoy.Bvets.Preferences, which is part of BveHacker.Preferences. -->
     <Reference Include="Mackoy.XmlInterfaces">
       <HintPath>$(Bve6Dir)\Mackoy.XmlInterfaces.dll</HintPath>
@@ -48,6 +53,8 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
 
 </Project>

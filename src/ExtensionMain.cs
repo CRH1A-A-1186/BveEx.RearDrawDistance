@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Windows.Forms;
 
+using BveEx.Extensions.ContextMenuHacker;
 using BveEx.PluginHost;
 using BveEx.PluginHost.Plugins;
 using BveEx.PluginHost.Plugins.Extensions;
@@ -31,7 +33,7 @@ namespace BveEx.RearDrawDistance
     [Togglable]
     public sealed class ExtensionMain : AssemblyPluginBase, IExtension, ITogglableExtension
     {
-        private const string PluginVersion = "1.0.0";
+        private const string PluginVersion = "1.1.0";
 
         private readonly string _assemblyDirectory;
         private readonly string _settingsPath;
@@ -40,6 +42,9 @@ namespace BveEx.RearDrawDistance
         private readonly object _logSync = new object();
         private readonly HashSet<string> _loggedErrors = new HashSet<string>(StringComparer.Ordinal);
 
+        private ToolStripMenuItem _settingsMenuItem;
+        private bool _menuAttachFailedLogged;
+        private string _menuLanguageApplied;
         private bool _isEnabled = true;
         private bool _hasOriginal;
         private int _originalBackDrawDistance;
@@ -85,6 +90,11 @@ namespace BveEx.RearDrawDistance
             {
                 EnsureOriginalCaptured();
                 BveHacker.ScenarioClosed += OnScenarioClosed;
+
+                // Extensions are not available until every extension has been constructed;
+                // wait for BveEX's "all loaded" notification before asking CoreExtensions
+                // for the context-menu service.
+                Extensions.AllExtensionsLoaded += OnAllExtensionsLoaded;
             }
             catch (Exception ex)
             {
@@ -104,13 +114,13 @@ namespace BveEx.RearDrawDistance
                 }
 
                 _isEnabled = value;
-                Log(value ? "Enabled through the BveEX extension list." : "Disabled through the BveEX extension list.");
+                Log("Extension enabled state changed: " + (value ? "enabled" : "disabled") + ".");
 
                 if (!value && !_disposed)
                 {
                     try
                     {
-                        RestoreIfNeeded("disabled through the BveEX extension list");
+                        RestoreIfNeeded("extension disabled");
                     }
                     catch (Exception ex)
                     {
@@ -130,11 +140,262 @@ namespace BveEx.RearDrawDistance
 
             try
             {
+                UpdateMenuLanguage();
                 TickCore();
             }
             catch (Exception ex)
             {
                 LogThrottledError("tick", ex);
+            }
+        }
+
+        private void OnAllExtensionsLoaded(object sender, EventArgs e)
+        {
+            TryAddSettingsMenuItem();
+        }
+
+        private void TryAddSettingsMenuItem()
+        {
+            if (_disposed || _settingsMenuItem != null)
+            {
+                return;
+            }
+
+            try
+            {
+                IContextMenuHacker contextMenuHacker = Extensions.GetExtension<IContextMenuHacker>();
+                UiStrings strings = UiStrings.ForBveLanguage(GetBveLanguage());
+                _settingsMenuItem = contextMenuHacker.AddClickableMenuItem(
+                    strings.MenuSettings,
+                    OnSettingsMenuItemClick,
+                    ContextMenuItemType.CoreAndExtensions);
+                _menuLanguageApplied = GetBveLanguage();
+                Log("Added BVE context-menu item: " + strings.MenuSettings);
+            }
+            catch (Exception ex)
+            {
+                if (!_menuAttachFailedLogged)
+                {
+                    _menuAttachFailedLogged = true;
+                    Log("Could not add the BVE context-menu item (BveEx.CoreExtensions may be missing): " + ex.Message);
+                }
+            }
+        }
+
+        private string GetBveLanguage()
+        {
+            try
+            {
+                Preferences preferences = BveHacker.Preferences;
+                return preferences == null ? string.Empty : preferences.Language;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// Keeps the context-menu caption in sync with BVE's current language setting.
+        /// The dialog itself reads the language again whenever it is opened.
+        /// </summary>
+        private void UpdateMenuLanguage()
+        {
+            ToolStripMenuItem item = _settingsMenuItem;
+            if (item == null || item.IsDisposed)
+            {
+                return;
+            }
+
+            string language = GetBveLanguage();
+            if (string.Equals(language, _menuLanguageApplied, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _menuLanguageApplied = language;
+            string text = UiStrings.ForBveLanguage(language).MenuSettings;
+            if (item.Text != text)
+            {
+                item.Text = text;
+            }
+        }
+
+        private void OnSettingsMenuItemClick(object sender, EventArgs e)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                OpenSettingsDialog();
+            }
+            catch (Exception ex)
+            {
+                LogThrottledError("open settings dialog", ex);
+                UiStrings strings = UiStrings.ForBveLanguage(GetBveLanguage());
+                TryShowError(string.Format(CultureInfo.InvariantCulture, strings.OpenFailedFormat, ex.Message));
+            }
+        }
+
+        private void OpenSettingsDialog()
+        {
+            UiStrings strings = UiStrings.ForBveLanguage(GetBveLanguage());
+
+            bool haveScenarioData = false;
+            double forwardDistance = 0;
+            double backwardDistance = 0;
+
+            try
+            {
+                if (BveHacker.IsScenarioCreated && BveHacker.Scenario != null)
+                {
+                    ObjectDrawer objectDrawer = BveHacker.Scenario.ObjectDrawer;
+                    if (objectDrawer != null)
+                    {
+                        DrawDistanceManager manager = objectDrawer.DrawDistanceManager;
+                        if (manager != null)
+                        {
+                            forwardDistance = manager.DrawDistance;
+                            backwardDistance = manager.BackDrawDistance;
+                            haveScenarioData = true;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("Could not read current draw distances for the settings dialog: " + ex.Message);
+            }
+
+            string currentStatus;
+            if (haveScenarioData)
+            {
+                currentStatus = string.Format(
+                    CultureInfo.InvariantCulture,
+                    strings.CurrentFormat,
+                    forwardDistance.ToString("0.#", CultureInfo.InvariantCulture),
+                    backwardDistance.ToString("0.#", CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                currentStatus = strings.CurrentUnavailable;
+            }
+
+            int initialFixedDistance;
+            if (_settings.Distance > 0)
+            {
+                initialFixedDistance = _settings.Distance;
+            }
+            else if (haveScenarioData && forwardDistance > 0)
+            {
+                initialFixedDistance = (int)Math.Min(Settings.MaxDistance, Math.Max(25, Math.Ceiling(forwardDistance)));
+            }
+            else
+            {
+                initialFixedDistance = 800;
+            }
+
+            using (SettingsDialog dialog = new SettingsDialog(
+                strings,
+                _isEnabled && _settings.Enabled,
+                _settings.Distance,
+                currentStatus,
+                initialFixedDistance))
+            {
+                Form owner = null;
+                try
+                {
+                    owner = BveHacker.MainFormSource;
+                }
+                catch
+                {
+                    // Fall back to an ownerless modal dialog if BVE's main form is unavailable.
+                }
+
+                DialogResult result = owner == null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+                if (result != DialogResult.OK)
+                {
+                    return;
+                }
+
+                ApplyDialogSettings(strings, dialog.ResultEnabled, dialog.ResultDistance);
+            }
+        }
+
+        private void ApplyDialogSettings(UiStrings strings, bool enabled, int distance)
+        {
+            bool newEnabled = enabled;
+            int newDistance = distance;
+            if (newDistance < 0)
+            {
+                newDistance = 0;
+            }
+            else if (newDistance > Settings.MaxDistance)
+            {
+                newDistance = Settings.MaxDistance;
+            }
+            else if (newDistance > 0 && newDistance < 25)
+            {
+                newDistance = 25;
+            }
+
+            _settings.Enabled = newEnabled;
+            _settings.Distance = newDistance;
+
+            Exception saveError = null;
+            try
+            {
+                _settings.Save(_settingsPath);
+                Log("Saved settings: Enabled=" + newEnabled + ", Distance=" + newDistance
+                    + (newDistance == 0 ? " (follow DrawDistance)" : " m (fixed)") + ".");
+            }
+            catch (Exception ex)
+            {
+                saveError = ex;
+                Log("Could not save settings to INI: " + ex);
+            }
+
+            // Go through the public toggle so an immediate restore happens when disabling.
+            if (_isEnabled != newEnabled)
+            {
+                IsEnabled = newEnabled;
+            }
+            else if (!newEnabled)
+            {
+                RestoreIfNeeded("disabled in settings dialog");
+            }
+
+            _scenarioSummaryLogged = false;
+            _lastDiagnosticKey = string.Empty;
+
+            Log("In-game settings applied: Enabled=" + newEnabled + ", Distance=" + newDistance + ".");
+
+            if (saveError != null)
+            {
+                TryShowError(string.Format(CultureInfo.InvariantCulture, strings.SaveFailedFormat, saveError.Message));
+            }
+        }
+
+        private void TryShowError(string message)
+        {
+            try
+            {
+                Form owner = BveHacker.MainFormSource;
+                if (owner == null)
+                {
+                    MessageBox.Show(message, "BveEx.RearDrawDistance", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                else
+                {
+                    MessageBox.Show(owner, message, "BveEx.RearDrawDistance", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch
+            {
+                // Never let an error report crash BVE.
             }
         }
 
@@ -461,10 +722,24 @@ namespace BveEx.RearDrawDistance
             try
             {
                 BveHacker.ScenarioClosed -= OnScenarioClosed;
+                Extensions.AllExtensionsLoaded -= OnAllExtensionsLoaded;
             }
             catch
             {
                 // Ignore: the host may already be tearing down.
+            }
+
+            try
+            {
+                if (_settingsMenuItem != null)
+                {
+                    _settingsMenuItem.Dispose();
+                    _settingsMenuItem = null;
+                }
+            }
+            catch
+            {
+                // Ignore: BveEX's CoreExtensions may already have cleared its menu items.
             }
 
             try

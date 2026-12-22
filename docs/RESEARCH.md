@@ -147,6 +147,20 @@ BveTypes 的 `StructureDrawer` 暴露：
 - 在切换 `DrawDistance`（玩家设置或地图 `DrawDistance.Change`）时，默认模式会跟随；
 - 不劫持 BVE 方法，不依赖未公开的 Harmony 补丁或 IL 修改。
 
+### 4.3 游戏内设置界面
+
+v1.1.0 起，扩展通过 BveEX 官方 CoreExtensions 提供的 `IContextMenuHacker` 在 BVE 右键菜单中加入设置入口，不再要求用户手工编辑 INI。
+
+- 菜单项通过 `Extensions.GetExtension<IContextMenuHacker>().AddClickableMenuItem(...)` 加入 `ContextMenuItemType.CoreAndExtensions` 分组。
+- 扩展加载顺序不保证 CoreExtensions 已经就绪，因此菜单注册放在 `IExtensionSet.AllExtensionsLoaded` 事件之后执行；若 CoreExtensions 不可用，会记录日志而不会让 BVE 崩溃。
+- 点击菜单项打开 WinForms 模态窗口，可设置“启用本扩展”“跟随前方 DrawDistance”或“固定距离（25–100000 m）”；窗口显示当前 `DrawDistance` / `BackDrawDistance`。
+- 点击“确定”后：
+  1. 新值写入 `Settings` 并调用 `Settings.Save`，只更新 `Enabled` / `Distance` / `Diagnostic` 三行，保留 INI 里的注释和其它键；
+  2. 通过扩展的启用状态切换立即恢复或应用；
+  3. 场景运行中的实际偏好更新仍走原有的 `Preferences.BackDrawDistance` 路径，下一 Tick 生效，并重新写日志。
+- 设置窗口和右键菜单文字跟随 BVE 的 `Preferences.Language`，支持简体中文、日本語、English（其它语言回退英文）；字体分别使用 Microsoft YaHei UI、Yu Gothic UI、Segoe UI。
+- 即使右键菜单入口不可用，INI 配置文件仍是有效的后备方式；`Diagnostic` 也仍只在 INI 中设置。
+
 ## 5. 验证摘要
 
 验证版本：BVE6 6.0.7554.619，BveEx 2.1.51225.1，BveEx.PluginHost 2.0.50204.1。`DrawDistance=2000`、原始 `BackDrawDistance=50`。
@@ -155,6 +169,7 @@ BveTypes 的 `StructureDrawer` 暴露：
 - 默认 `Distance=0`：设置为 2000 m，后方 80 个 block，比基准多 78 个（1950 m）。
 - 固定 `Distance=800`：设置为 800 m，后方 32 个 block，比基准多 30 个（750 m）。
 - 场景关闭、BveEX 扩展列表禁用及正常退出后，`BackDrawDistance` 均恢复为 50；禁用时后方范围回到基准。
+- v1.1.0 的游戏内菜单：中文 BVE 下出现“后方景物距离设置...”入口；通过该入口打开设置窗口，选择固定 800 m 并确认后，日志依次记录 `Saved settings`、`In-game settings applied`、`Applied BackDrawDistance: 2000 -> 800 m`，加载 block 范围变为 `[715, 828)`；退出后恢复 50。中文、日文、英文三种窗口的布局与选项切换也已单独检查。
 
 验证依据是 BVE 运行时的 `DrawDistanceManager` 与 `StructureDrawer` 状态（实际用于决定绘制范围），不是像素级截图比较。没有单独验证回看/侧看时 `FacingDirection` 为 1/2 的运行时分支；这两个分支使用 BVE 自身的朝向换算，插件只提供偏好值，`DrawDistanceManager.cs` 文档与 IL 已核对。
 
