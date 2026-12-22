@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>BveEx.RearDrawDistance</AssemblyName>
+    <RootNamespace>BveEx.RearDrawDistance</RootNamespace>
+    <RepositoryUrl>https://github.com/CRH1A-A-1186/BveEx.RearDrawDistance</RepositoryUrl>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Deterministic>true</Deterministic>
+    <LangVersion>7.3</LangVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Optimize>true</Optimize>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+
+    <!--
+      BveEX SDK and BVE installation paths. Pass them on the command line, e.g.
+        dotnet build -c Release -p:BveExDir="<BveEX directory>" -p:Bve6Dir="<BVE6 directory>"
+      build.ps1 supplies both from its -BveExDir / -Bve6Dir parameters or BVEEX_DIR / BVE6_DIR.
+    -->
+    <BveExDir Condition="'$(BveExDir)' == ''">$(BVEEX_DIR)</BveExDir>
+    <Bve6Dir Condition="'$(Bve6Dir)' == ''">$(BVE6_DIR)</Bve6Dir>
+  </PropertyGroup>
+
+  <Target Name="ValidateBvePaths" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(BveExDir)' == ''" Text="BveExDir is required. Pass -p:BveExDir=... or set BVEEX_DIR." />
+    <Error Condition="'$(Bve6Dir)' == ''" Text="Bve6Dir is required. Pass -p:Bve6Dir=... or set BVE6_DIR." />
+  </Target>
+
+  <ItemGroup>
+    <Reference Include="BveEx.PluginHost">
+      <HintPath>$(BveExDir)\BveEx.PluginHost.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BveTypes">
+      <HintPath>$(BveExDir)\BveTypes.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- Provides Mackoy.Bvets.Preferences, which is part of BveHacker.Preferences. -->
+    <Reference Include="Mackoy.XmlInterfaces">
+      <HintPath>$(Bve6Dir)\Mackoy.XmlInterfaces.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+  </ItemGroup>
+
+</Project>

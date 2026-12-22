@@ -1,0 +1,10 @@
+# Build output
+src/bin/
+src/obj/
+
+# Editor / OS files
+.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
